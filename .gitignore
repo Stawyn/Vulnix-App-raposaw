@@ -1,0 +1,124 @@
+# ── Build & distribuição ──────────────────────────────────────────────────────
+.build/
+# Representacao compacta opcional do runtime de build; restaura .build quando necessario.
+.build-runtime.zip
+.build-runtime.zip.partial-*
+dist/
+
+# ── Python ────────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+Backend/venv/
+venv/
+.venv/
+
+# ── Banco de dados / estado local ────────────────────────────────────────────
+*.db
+*.db-shm
+*.db-wal
+Backend/.env
+Backend/vulnix.db
+Backend/Tools_bin/
+Backend/catalog_sources/
+chatbots/.env
+chatbots/data/*.json
+portatil/Vulnix/
+portatil/Vulnix-Dev/
+portatil/*.zip
+
+# ── Laravel / PHP ─────────────────────────────────────────────────────────────
+frontend/.env
+frontend/vendor/
+frontend/public/build/
+frontend/public/hot
+frontend/public/storage
+frontend/storage/logs/*
+frontend/storage/framework/cache/*
+frontend/storage/framework/sessions/*
+frontend/storage/framework/testing/*
+frontend/storage/framework/views/*
+frontend/storage/app/public/*
+frontend/bootstrap/cache/*
+
+# ── Node / npm ────────────────────────────────────────────────────────────────
+node_modules/
+frontend/node_modules/
+vulnix-docs/node_modules/
+
+# ── NativePHP / Electron ──────────────────────────────────────────────────────
+# Pasta gerada pelo native:build — não é código-fonte
+frontend/nativephp/
+# Staging do backend: gerado por Prepare-NativeBackend.ps1 em cada build
+# (vulnix-api.exe + _internal/ + cópia de Tools_bin/) — fonte real fica em Backend/
+frontend/extras/backend/
+# Pasta de recursos do electron-builder (gerada pelo native:prepare)
+frontend/vendor/nativephp/desktop/resources/electron/node_modules/
+frontend/vendor/nativephp/desktop/resources/electron/dist/
+frontend/vendor/nativephp/desktop/resources/build/
+
+# ── Docusaurus ───────────────────────────────────────────────────────────────
+vulnix-docs/.docusaurus/
+vulnix-docs/build/
+
+# ── Ferramentas portáteis (cache offline commitado para builds sem internet) ──
+# Para regenerar: vulnix.bat -> [7]   Para instalar: vulnix.bat -> [1]
+.build/tools/
+tools/offline/
+tools/offline/*.exe
+tools/offline/python-wheels/
+
+# ── Logs ─────────────────────────────────────────────────────────────────────
+*.log
+.build/logs/
+
+# ── Temporários / SO / IDE ───────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+*.tmp
+*.bak
+*.swp
+*~
+tmp/
+audit-reports/
+qa-reports/
+.vscode/
+.idea/
+
+# ── Certificados / credenciais ────────────────────────────────────────────────
+*.p12
+*.pfx
+*.pem
+*.key
+*.cer
+
+# Arquivos arquivados durante limpezas locais do workspace.
+archive/
+
+# Snapshots e bancos de teste gerados por reconstruções/validações locais.
+# Não são fonte, distribuição nem histórico oficial de restauração.
+.build-before-rebuild-*/
+.tmp_nmap_catalog_test/
+
+backups/
+audit-reports/
+
+Backend/assistant.env
+Backend/assistant-data/
+Backend/cache/
+Backend/.fuse_hidden*
+
+# Runtime gerado do layout atual do aplicativo (não versionar binários nem dados locais)
+frontend/nativephp/
+frontend/extras/backend/
+frontend/database/*.sqlite*
+
+# Estado gerado pelos testes locais.
+frontend/.phpunit.result.cache
+
+# Cópia duplicada/antiga do entrypoint; manter apenas vulnix.bat.
+vulnix (1).bat

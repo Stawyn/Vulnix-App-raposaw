@@ -1,0 +1,19 @@
+release:
+  label: Release
+  permalink: /release
+  description: Versões e releases do Vulnix
+
+v1:
+  label: v1.x
+  permalink: /v1
+  description: Versão 1.x
+
+portable:
+  label: Portátil
+  permalink: /portable
+  description: Distribuição portátil Windows
+
+windows:
+  label: Windows
+  permalink: /windows
+  description: Suporte Windows

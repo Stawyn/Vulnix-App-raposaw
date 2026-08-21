@@ -1,0 +1,54 @@
+[window]
+title = "Vulnix Toolkit"
+decorations = "full"
+opacity = 1.0
+startup_mode = "Windowed"
+
+[window.dimensions]
+columns = 110
+lines = 35
+
+[window.padding]
+x = 12
+y = 10
+
+[font]
+size = 11.0
+
+[font.normal]
+family = "Consolas"
+style = "Regular"
+
+[font.bold]
+family = "Consolas"
+style = "Bold"
+
+[colors.primary]
+background = "#0f1117"
+foreground = "#cbd5e1"
+
+[colors.normal]
+black   = "#1e2535"
+red     = "#ff6368"
+green   = "#22c55e"
+yellow  = "#f59e0b"
+blue    = "#7c3aed"
+magenta = "#a855f7"
+cyan    = "#06b6d4"
+white   = "#cbd5e1"
+
+[colors.bright]
+black   = "#334155"
+red     = "#ff8085"
+green   = "#4ade80"
+yellow  = "#fbbf24"
+blue    = "#8b5cf6"
+magenta = "#c084fc"
+cyan    = "#22d3ee"
+white   = "#f1f5f9"
+
+[scrolling]
+history = 10000
+
+[cursor]
+style = { shape = "Block", blinking = "On" }

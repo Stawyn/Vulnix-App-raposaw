@@ -1,0 +1,333 @@
+version: 1
+schema: vulnix-build-flows
+project:
+  canonical_entrypoint: vulnix.bat
+  canonical_menu: scripts/vulnix-menu.ps1
+  backend_root: Backend
+  frontend_root: frontend
+  docs_root: vulnix-docs/docs
+  build_runtime: .build
+  runtime_bundle: .build-runtime.zip
+  source_of_truth: implementation -> packaging/build-flows.yaml -> documentation
+documentation:
+  terminal_renderer: Glow
+  web_renderer: Docusaurus
+  shared_markdown: true
+  validator: scripts/check-build-docs.ps1
+  backend_resource_contract: vulnix-docs/docs/dev/backend-resources.md
+  legacy_migration_matrix: vulnix-docs/docs/dev/legacy-migration.md
+  packaged_backend_test: scripts/test-packaged-backend-resources.ps1
+
+flows:
+  - id: prepare-tools
+    label: Preparar ferramentas
+    menu: "1"
+    entrypoint: scripts/bootstrap-build.bat
+    implementation: scripts/lib/Bootstrap-BuildTools.ps1
+    status: canonical
+    calls:
+      - scripts/ensure-laravel-env.bat
+      - scripts/lib/Ensure-Glow.ps1
+    reads:
+      - scripts/offline
+      - .build-runtime.zip
+      - Backend/requirements.txt
+    writes:
+      - .build/tools
+      - .build/tools/downloads
+      - frontend/.env
+      - frontend/vendor
+      - frontend/node_modules
+    outputs:
+      - .build/tools/php/php.exe
+      - .build/tools/node/npm.cmd
+      - .build/tools/python/python.exe
+      - .build/tools/composer/composer.phar
+      - .build/tools/glow/glow.exe
+    conditions: Requer rede na primeira execução ou cache offline equivalente; Glow é opcional.
+
+  - id: check-build
+    label: Checar build
+    menu: "2"
+    entrypoint: scripts/check-build.bat
+    implementation: scripts/lib/Check-BuildPrereqs.ps1
+    status: canonical
+    calls:
+      - scripts/lib/Bootstrap-BuildTools.ps1
+    reads:
+      - .build/tools
+      - Backend/Tools_bin
+      - frontend/vendor/autoload.php
+    writes:
+      - .build/logs
+    outputs:
+      - relatório de pré-requisitos no terminal
+    conditions: Deve ser executado antes de compilações relevantes.
+
+  - id: desktop-dev
+    label: Abrir Vulnix completo
+    menu: "3"
+    entrypoint: scripts/desktop-dev.bat
+    implementation: scripts/lib/Desktop-Dev.ps1
+    status: canonical
+    calls:
+      - scripts/lib/Bootstrap-BuildTools.ps1
+      - scripts/backend-dev.bat
+      - scripts/docs-dev.bat quando solicitado pelo fluxo local
+    reads:
+      - Backend/app
+      - frontend
+      - .build/tools
+    writes:
+      - .build/logs
+      - Backend/var
+    outputs:
+      - sessão local do backend e da interface desktop
+    conditions: Requer dependências preparadas e escopo de uso autorizado para scans.
+
+  - id: backend-dev
+    label: Rodar só o backend
+    menu: B
+    entrypoint: scripts/backend-dev.bat
+    implementation: Backend/app/main.py
+    status: canonical
+    calls:
+      - scripts/bootstrap-build.bat
+      - uvicorn app.main:app
+    reads:
+      - Backend/requirements.txt
+      - Backend/app
+      - Backend/Tools_bin
+      - .build/playwright-browsers
+    writes:
+      - Backend/var
+      - .build/playwright-browsers
+    outputs:
+      - API local na porta configurada pelo fluxo de desenvolvimento
+    conditions: Instala Chromium apenas quando a dependência de snapshots é usada.
+
+  - id: native-build
+    label: Gerar pacote portátil
+    menu: "4"
+    entrypoint: scripts/native-build.bat
+    implementation: scripts/lib/Prepare-NativeBackend.ps1
+    status: canonical
+    calls:
+      - scripts/bootstrap-build.bat
+      - scripts/ensure-laravel-env.bat
+      - scripts/lib/Prepare-NativeBackend.ps1
+      - scripts/lib/Build-Backend.ps1 → scripts/lib/vulnix-api.spec
+      - scripts/test-packaged-backend-resources.ps1
+      - scripts/nativephp-prepare.bat quando NativePHP está ausente
+      - scripts/lib/Patch-NativeElectronBuilder.ps1
+      - frontend artisan native:build win x64
+      - scripts/lib/New-ZipArchive.ps1
+    reads:
+      - Backend
+      - Backend/app/resources/catalog/nmap/curated_profiles.json
+      - Backend/app/resources/catalog/nmap/nmap-services
+      - Backend/app/resources/catalog/nuclei/curated_narratives.json
+      - frontend
+      - .build/tools
+      - frontend/vendor
+    writes:
+      - frontend/public/build
+      - frontend/extras/backend
+      - dist/backend/vulnix-api/_internal/app/resources
+      - frontend/nativephp
+      - dist/windows/Vulnix-1.0.0-portable.zip
+    outputs:
+      - frontend/nativephp/electron/dist/win-unpacked
+      - dist/windows/Vulnix-1.0.0-portable.zip
+    conditions: Build completo; pode baixar dependências NativePHP e gerar artefatos grandes.
+
+  - id: installer
+    label: Gerar instalador
+    menu: I
+    entrypoint: scripts/installer-build.bat
+    implementation: packaging/windows/Build-NsisInstaller.ps1
+    status: compatibility-entrypoint-legacy-implementation
+    calls:
+      - frontend/vendor/nativephp/desktop/resources/electron/node_modules/.bin/electron-builder.cmd
+    reads:
+      - frontend/nativephp/electron/dist/win-unpacked
+      - packaging/windows/installer.nsh
+      - tools/terminal/vulnix.ico
+      - installer/assets/logo.png
+    writes:
+      - dist/windows/Vulnix-1.0.0-setup.exe
+    outputs:
+      - dist/windows/Vulnix-1.0.0-setup.exe
+    conditions: O fluxo [4] precisa ter produzido win-unpacked/vulnix.exe.
+
+  - id: package-portable
+    label: Empacotar ZIP completo
+    menu: P
+    entrypoint: scripts/package-portable.bat
+    implementation: scripts/lib/Package-Portable.ps1
+    status: canonical
+    calls:
+      - scripts/lib/Clean-Cache.ps1 -Package
+      - scripts/lib/Prepare-NativeBackend.ps1
+      - frontend npm run build
+      - scripts/lib/New-ZipArchive.ps1
+    reads:
+      - Backend/var/vulnix.db
+      - frontend
+      - Backend/Tools_bin
+      - .build/tools
+    writes:
+      - frontend/public/build
+      - frontend/extras/backend
+      - dist/Vulnix-portable-<timestamp>.zip
+    outputs:
+      - dist/Vulnix-portable-<timestamp>.zip
+    conditions: Pode consolidar o SQLite e interromper processos do projeto; --dry-run é a inspeção segura.
+
+  - id: runtime-bundle
+    label: Compactar runtime de build
+    menu: R
+    entrypoint: scripts/build-runtime.bat
+    implementation: scripts/lib/BuildRuntimeBundle.ps1
+    status: canonical
+    calls:
+      - scripts/lib/BuildRuntime.ps1
+    reads:
+      - .build/tools
+      - .build/playwright-browsers quando o perfil não é core
+    writes:
+      - .build-runtime.zip
+    outputs:
+      - runtime-manifest.json dentro de .build-runtime.zip
+    conditions: O perfil core exclui downloads, logs, caches, backend compilado e Playwright.
+
+  - id: clean-cache
+    label: Limpar caches
+    menu: 5/Q/6
+    entrypoint: scripts/clean-cache.bat
+    implementation: scripts/lib/Clean-Cache.ps1
+    status: canonical
+    calls:
+      - scripts/lib/FilesystemHelpers.ps1
+    reads:
+      - .build
+      - frontend/storage
+      - Backend
+      - vulnix-docs
+    writes:
+      - remoção de caches regeneráveis conforme o modo
+    outputs:
+      - workspace reduzido sem apagar código-fonte por padrão
+    conditions: --deep remove dependências e .build; usar apenas com intenção explícita.
+
+  - id: offline-export
+    label: Criar cache offline
+    menu: "7"
+    entrypoint: scripts/export-offline-tools.bat
+    implementation: scripts/lib/Export-OfflineTools.ps1
+    status: canonical
+    calls:
+      - scripts/lib/Ensure-Glow.ps1 previamente pelo bootstrap quando necessário
+    reads:
+      - .build/tools/downloads
+      - .build/tools/composer
+      - Windows System32 e SysWOW64 para DLLs do runtime
+    writes:
+      - scripts/offline
+      - scripts/offline/python-wheels
+    outputs:
+      - scripts/offline/glow_2.1.2_Windows_x86_64.zip
+      - caches portáteis para PHP, Node, Python e Composer
+    conditions: O cache é opcional e pode conter arquivos grandes; não é código-fonte.
+
+  - id: docs-web
+    label: Documentação web
+    menu: "9"
+    entrypoint: scripts/docs-dev.bat
+    implementation: vulnix-docs/package.json
+    status: canonical
+    calls:
+      - .build/tools/node/npm.cmd install quando node_modules não existe
+      - .build/tools/node/npm.cmd run start
+    reads:
+      - vulnix-docs/docs
+      - vulnix-docs/sidebars.js
+      - vulnix-docs/docusaurus.config.js
+    writes:
+      - vulnix-docs/node_modules
+      - vulnix-docs/.docusaurus
+    outputs:
+      - servidor local de documentação na porta 3003
+    conditions: O build web depende das dependências Node locais; a validação estática não substitui npm run build.
+
+  - id: docs-terminal
+    label: Documentação terminal
+    menu: D
+    entrypoint: scripts/docs-menu.bat
+    implementation: scripts/lib/Show-Documentation.ps1
+    status: canonical
+    calls:
+      - scripts/lib/Ensure-Glow.ps1 -Optional
+      - .build/tools/glow/glow.exe
+      - more.com como fallback
+    reads:
+      - vulnix-docs/docs/dev/*.md
+      - .build/tools/glow/glow.exe
+    writes:
+      - .build/tools/downloads/glow_2.1.2_Windows_x86_64.zip quando necessário
+      - .build/tools/glow/glow.exe quando necessário
+    outputs:
+      - leitura paginada do mesmo Markdown usado pelo Docusaurus
+    conditions: Glow é baixado somente quando ausente; fallback de texto mantém o fluxo offline funcional.
+
+  - id: install-motors
+    label: Instalar motores
+    menu: E/S/C
+    entrypoint: scripts/lib/Install-Nuclei.ps1
+    implementation: scripts/lib/Install-Nuclei.ps1
+    status: canonical
+    calls:
+      - scripts/lib/Install-Subfinder.ps1 para descoberta
+      - scripts/lib/Install-Owaspr.ps1 para auditoria web
+    reads:
+      - Backend/Tools_bin
+    writes:
+      - Backend/Tools_bin/nuclei
+      - Backend/Tools_bin/subfinder
+      - Backend/Tools_bin/owaspr
+    outputs:
+      - executáveis e launchers dos motores locais
+    conditions: Download/instalação de motores exige autorização e escopo de uso adequado.
+
+  - id: diagnostics
+    label: Diagnóstico
+    menu: "8"
+    entrypoint: scripts/lib/Benchmark-Vulnix.ps1
+    implementation: scripts/lib/Benchmark-Vulnix.ps1
+    status: canonical
+    calls:
+      - versões dos runtimes e componentes locais
+    reads:
+      - .build/tools
+      - Backend/Tools_bin
+      - frontend
+      - vulnix-docs
+    writes:
+      - somente logs ou saídas temporárias explicitamente geradas pelo diagnóstico
+    outputs:
+      - resumo de passes, avisos e falhas com código de saída
+    conditions: Não é prova de comportamento real de scans; é diagnóstico local.
+
+legacy_layers:
+  - path: scripts/windows
+    classification: compatibility-layer
+    policy: manter até migrar consumidores externos; não adicionar lógica nova
+  - path: packaging/windows
+    classification: legacy-implementation-and-installer
+    policy: manter enquanto o instalador NSIS depender dela; novos fluxos apontam para scripts/ e scripts/lib/; só aceitar alinhamentos de comportamento documentados
+  - path: Vulnix
+    classification: historical-copy-uncertain
+    policy: preservar até confirmar que não é usado externamente
+  - path: backups
+    classification: protected-history
+    policy: excluir do grafo ativo e preservar

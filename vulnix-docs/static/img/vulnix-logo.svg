@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 40" width="140" height="32">
+  <defs>
+    <linearGradient id="vg" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" style="stop-color:#00ff88"></stop>
+      <stop offset="100%" style="stop-color:#7c3aed"></stop>
+    </linearGradient>
+  </defs>
+  
+  <path d="M8 4 L20 4 L20 14 C20 20 14 24 14 24 C14 24 8 20 8 14 Z" fill="none" stroke="url(#vg)" stroke-width="1.5"></path>
+  <path d="M12 13 L13.5 15 L17 11" stroke="#00ff88" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"></path>
+  
+  <text x="28" y="26" font-family="&#39;JetBrains Mono&#39;, monospace" font-size="22" font-weight="700" fill="url(#vg)">vulnix</text>
+  
+  <circle cx="157" cy="8" r="3" fill="#00ff88" opacity="0.8"></circle>
+</svg>

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'">
+    <title>Vulnix Installer</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="titlebar">
+        <span class="titlebar-title">Vulnix</span>
+        <button class="titlebar-close" id="btnClose" title="Fechar">&#x2715;</button>
+    </div>
+
+    <!-- TELA 1: Boas-vindas -->
+    <div class="screen" id="screenWelcome">
+        <div class="logo-wrap">
+            <img src="../assets/logo.png" class="logo" alt="Vulnix" id="logoImg" onerror="this.style.display='none'">
+            <div class="logo-fallback" id="logoFallback">
+                <i class="icon-shield">&#x26E8;</i>
+            </div>
+        </div>
+        <h1 class="app-name">VULNIX</h1>
+        <p class="app-sub">Scanner de Segurança Avançado</p>
+        <p class="app-version">v1.0.0</p>
+
+        <div class="path-wrap">
+            <label class="path-label">Instalar em</label>
+            <div class="path-row">
+                <input type="text" class="path-input" id="installPath" readonly>
+                <button class="path-btn" id="btnBrowse">...</button>
+            </div>
+        </div>
+
+        <button class="btn-install" id="btnInstall">Instalar</button>
+        <p class="terms">Ao instalar, você concorda com os termos de uso.</p>
+    </div>
+
+    <!-- TELA 2: Instalando -->
+    <div class="screen hidden" id="screenInstalling">
+        <div class="installing-logo-wrap">
+            <img src="../assets/logo.png" class="logo-sm pulse" alt="Vulnix" onerror="this.style.display='none'">
+        </div>
+        <h2 class="installing-title">Instalando Vulnix</h2>
+        <p class="installing-msg" id="installMsg">Preparando...</p>
+
+        <div class="progress-wrap">
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <span class="progress-pct" id="progressPct">0%</span>
+        </div>
+    </div>
+
+    <!-- TELA 3: Concluido -->
+    <div class="screen hidden" id="screenDone">
+        <div class="done-icon">&#x2714;</div>
+        <h2 class="done-title">Instalação Concluída</h2>
+        <p class="done-sub">O Vulnix foi instalado com sucesso.</p>
+        <button class="btn-install" id="btnLaunch">Abrir Vulnix</button>
+        <button class="btn-secondary" id="btnClose2">Fechar</button>
+    </div>
+
+    <script src="renderer.js"></script>
+</body>
+</html>

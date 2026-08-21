@@ -1,0 +1,32 @@
+{
+  "name": "vulnix-installer",
+  "version": "1.0.0",
+  "description": "Vulnix Installer",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win portable"
+  },
+  "build": {
+    "appId": "com.vulnix.installer",
+    "productName": "Vulnix Installer",
+    "artifactName": "vulnix-installer.exe",
+    "win": {
+      "target": [{ "target": "portable", "arch": ["x64"] }],
+      "icon": "../tools/terminal/vulnix.ico"
+    },
+    "portable": {
+      "artifactName": "vulnix-installer.exe"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "src/**/*",
+      "assets/**/*"
+    ]
+  },
+  "devDependencies": {
+    "electron": "^31.0.0",
+    "electron-builder": "^24.0.0"
+  }
+}

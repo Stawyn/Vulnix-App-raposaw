@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vulnix — Gerenciar Screenshots</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0d0f14; --surface: #161b25; --surface2: #1e2535;
+      --border: #1f2937; --text: #e2e8f0; --muted: #64748b;
+      --green: #22c55e; --green-dim: rgba(34,197,94,.1);
+      --red: #ef4444; --yellow: #eab308; --yellow-dim: rgba(234,179,8,.1);
+      --accent: #8b5cf6; --accent-dim: rgba(139,92,246,.12);
+    }
+
+    body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; padding: 2rem; }
+
+    header {
+      display: flex; align-items: center; gap: 1rem;
+      margin-bottom: 2rem; padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .back { color: var(--muted); text-decoration: none; font-size: .9rem; }
+    .back:hover { color: var(--text); }
+    h1 { font-size: 1.4rem; font-weight: 700; }
+    .badge { font-size: .7rem; background: var(--accent-dim); color: var(--accent); padding: .2rem .6rem; border-radius: 999px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+
+    .hint {
+      background: var(--surface); border: 1px solid var(--border); border-radius: .75rem;
+      padding: 1rem 1.25rem; margin-bottom: 1.5rem; font-size: .875rem; color: var(--muted);
+      line-height: 1.6;
+    }
+    .hint strong { color: var(--text); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 1rem;
+    }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: .75rem; overflow: hidden;
+      transition: border-color .15s;
+    }
+    .card.done { border-color: rgba(34,197,94,.35); }
+    .card.pending { border-color: rgba(234,179,8,.25); }
+
+    .card-preview {
+      height: 160px; background: var(--surface2);
+      display: flex; align-items: center; justify-content: center;
+      position: relative; overflow: hidden; cursor: pointer;
+    }
+    .card-preview img { width: 100%; height: 100%; object-fit: cover; }
+    .card-preview .no-img { color: var(--muted); font-size: .8rem; text-align: center; gap: .5rem; display: flex; flex-direction: column; align-items: center; }
+    .card-preview .no-img span { font-size: 2rem; }
+
+    .drop-overlay {
+      position: absolute; inset: 0;
+      background: rgba(139,92,246,.6);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 600; font-size: .9rem; color: #fff;
+      opacity: 0; transition: opacity .15s; pointer-events: none;
+    }
+    .card-preview.drag-over .drop-overlay { opacity: 1; }
+
+    .card-body { padding: 1rem; }
+    .card-title { font-size: .95rem; font-weight: 600; margin-bottom: .25rem; }
+    .card-desc { font-size: .78rem; color: var(--muted); line-height: 1.5; margin-bottom: .75rem; }
+    .card-key { font-family: monospace; font-size: .75rem; background: var(--surface2); padding: .15rem .4rem; border-radius: .25rem; color: var(--accent); }
+
+    .card-actions { display: flex; gap: .5rem; margin-top: .75rem; }
+
+    .btn {
+      flex: 1; padding: .45rem .75rem; border-radius: .5rem;
+      border: 1px solid var(--border); font-size: .8rem; font-weight: 500;
+      cursor: pointer; transition: all .15s; background: none; color: var(--text);
+    }
+    .btn-upload { background: var(--accent-dim); border-color: var(--accent); color: var(--accent); }
+    .btn-upload:hover { background: var(--accent); color: #fff; }
+    .btn-delete { color: var(--red); border-color: rgba(239,68,68,.3); }
+    .btn-delete:hover { background: rgba(239,68,68,.1); }
+
+    .status-badge {
+      display: inline-flex; align-items: center; gap: .3rem;
+      font-size: .7rem; font-weight: 600; padding: .15rem .5rem;
+      border-radius: 999px; margin-bottom: .5rem;
+    }
+    .status-ok  { background: var(--green-dim); color: var(--green); }
+    .status-nok { background: var(--yellow-dim); color: var(--yellow); }
+
+    input[type="file"] { display: none; }
+
+    .toast {
+      position: fixed; bottom: 1.5rem; right: 1.5rem;
+      background: var(--surface); border: 1px solid var(--border);
+      padding: .65rem 1rem; border-radius: .5rem; font-size: .85rem;
+      opacity: 0; transform: translateY(8px); transition: all .25s; pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: none; }
+    .toast.ok { border-color: rgba(34,197,94,.5); color: var(--green); }
+    .toast.err { border-color: rgba(239,68,68,.5); color: var(--red); }
+  </style>
+</head>
+<body>
+  <header>
+    <a href="/" class="back">← Voltar</a>
+    <h1>Screenshots do Sistema</h1>
+    <span class="badge">Admin</span>
+  </header>
+
+  <div class="hint">
+    <strong>Como funciona:</strong> arraste uma screenshot diretamente sobre o card ou clique em "Fazer Upload".<br>
+    Quando o chatbot receber uma pergunta sobre aquela área, ele mostrará a imagem automaticamente na resposta.<br>
+    <strong>Dica:</strong> use <kbd>Win + Shift + S</kbd> (Windows) para capturar áreas específicas da tela do Vulnix.
+  </div>
+
+  <div class="grid" id="grid">
+    {% for item in items %}
+    <div class="card {{ 'done' if item.existe else 'pending' }}" data-chave="{{ item.chave }}">
+      <div class="card-preview" id="preview-{{ item.chave }}" onclick="triggerUpload('{{ item.chave }}')">
+        {% if item.existe %}
+          <img id="img-{{ item.chave }}" src="/static/screenshots/{{ item.arquivo }}?t={{ range(99999) | random }}" alt="{{ item.titulo }}" />
+        {% else %}
+          <div class="no-img" id="noimg-{{ item.chave }}">
+            <span>📷</span>
+            <p>Sem screenshot</p>
+            <p style="font-size:.7rem">Clique ou arraste aqui</p>
+          </div>
+        {% endif %}
+        <div class="drop-overlay">Soltar para fazer upload</div>
+      </div>
+
+      <div class="card-body">
+        <div>
+          <span class="status-badge {{ 'status-ok' if item.existe else 'status-nok' }}">
+            {{ '✓ Configurada' if item.existe else '⚠ Aguardando screenshot' }}
+          </span>
+        </div>
+        <div class="card-title">{{ item.titulo }}</div>
+        <div class="card-desc">{{ item.descricao }}</div>
+        <code class="card-key">[IMG:{{ item.chave }}]</code>
+
+        <div class="card-actions">
+          <button class="btn btn-upload" onclick="triggerUpload('{{ item.chave }}')">📤 Upload</button>
+          {% if item.existe %}
+          <button class="btn btn-delete" onclick="deletar('{{ item.chave }}')">🗑 Remover</button>
+          {% endif %}
+        </div>
+      </div>
+
+      <input type="file" id="file-{{ item.chave }}" accept="image/*" onchange="uploadFile('{{ item.chave }}', this)" />
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    function triggerUpload(chave) {
+      document.getElementById(`file-${chave}`).click();
+    }
+
+    async function uploadFile(chave, input) {
+      const file = input.files[0];
+      if (!file) return;
+      const form = new FormData();
+      form.append('chave', chave);
+      form.append('file', file);
+      try {
+        const res = await fetch('/api/screenshots/upload', { method: 'POST', body: form });
+        const data = await res.json();
+        if (data.ok) {
+          showToast('Screenshot salva!', 'ok');
+          // Atualiza preview sem recarregar a página
+          const preview = document.getElementById(`preview-${chave}`);
+          const noImg = document.getElementById(`noimg-${chave}`);
+          let img = document.getElementById(`img-${chave}`);
+          if (!img) {
+            img = document.createElement('img');
+            img.id = `img-${chave}`;
+            img.alt = chave;
+            preview.insertBefore(img, preview.firstChild);
+          }
+          img.src = `/static/screenshots/${data.arquivo}?t=${Date.now()}`;
+          if (noImg) noImg.remove();
+          // Atualiza card status
+          const card = preview.closest('.card');
+          card.classList.remove('pending'); card.classList.add('done');
+          // Adiciona botão deletar se não existir
+          const actions = card.querySelector('.card-actions');
+          if (!actions.querySelector('.btn-delete')) {
+            const btn = document.createElement('button');
+            btn.className = 'btn btn-delete';
+            btn.textContent = '🗑 Remover';
+            btn.onclick = () => deletar(chave);
+            actions.appendChild(btn);
+          }
+          // Atualiza badge
+          const badge = card.querySelector('.status-badge');
+          badge.className = 'status-badge status-ok';
+          badge.textContent = '✓ Configurada';
+        } else {
+          showToast(data.error || 'Erro ao salvar', 'err');
+        }
+      } catch {
+        showToast('Erro de conexão', 'err');
+      }
+      input.value = '';
+    }
+
+    async function deletar(chave) {
+      if (!confirm('Remover esta screenshot?')) return;
+      const res = await fetch(`/api/screenshots/${chave}`, { method: 'DELETE' });
+      const data = await res.json();
+      if (data.ok) {
+        showToast('Screenshot removida', 'ok');
+        // Atualiza UI
+        const card = document.querySelector(`[data-chave="${chave}"]`);
+        const img = document.getElementById(`img-${chave}`);
+        const preview = document.getElementById(`preview-${chave}`);
+        if (img) img.remove();
+        const noImg = document.createElement('div');
+        noImg.className = 'no-img'; noImg.id = `noimg-${chave}`;
+        noImg.innerHTML = '<span>📷</span><p>Sem screenshot</p><p style="font-size:.7rem">Clique ou arraste aqui</p>';
+        preview.insertBefore(noImg, preview.lastElementChild);
+        card.classList.remove('done'); card.classList.add('pending');
+        const badge = card.querySelector('.status-badge');
+        badge.className = 'status-badge status-nok';
+        badge.textContent = '⚠ Aguardando screenshot';
+        card.querySelector('.btn-delete')?.remove();
+      }
+    }
+
+    // ── Drag & drop ───────────────────────────────────────────────────
+    document.querySelectorAll('.card-preview').forEach(el => {
+      el.addEventListener('dragover', e => { e.preventDefault(); el.classList.add('drag-over'); });
+      el.addEventListener('dragleave', () => el.classList.remove('drag-over'));
+      el.addEventListener('drop', e => {
+        e.preventDefault();
+        el.classList.remove('drag-over');
+        const chave = el.id.replace('preview-', '');
+        const file = e.dataTransfer.files[0];
+        if (!file) return;
+        const fakeInput = document.getElementById(`file-${chave}`);
+        const dt = new DataTransfer(); dt.items.add(file);
+        fakeInput.files = dt.files;
+        uploadFile(chave, fakeInput);
+      });
+    });
+
+    // ── Toast ─────────────────────────────────────────────────────────
+    function showToast(msg, type = 'ok') {
+      const t = document.getElementById('toast');
+      t.textContent = msg; t.className = `toast show ${type}`;
+      setTimeout(() => t.classList.remove('show'), 3000);
+    }
+  </script>
+</body>
+</html>
