@@ -2,6 +2,12 @@
 
 Aplicativo desktop Windows para descoberta de ativos, varreduras autorizadas e acompanhamento de achados. O frontend é Laravel + Livewire + NativePHP/Electron; a API e os motores de varredura ficam em Python/FastAPI.
 
+## Overview in English
+
+Vulnix is a Windows desktop application for authorized security assessments. Its Python/FastAPI backend connects to a Laravel/Livewire interface for tracking findings and generating reports. NativePHP and Electron package the application for Windows.
+
+[Python backend](Backend/) · [Reporting code](frontend/app/Services/Reports/)
+
 ## Mapa do projeto
 
 | Pasta | Papel |
