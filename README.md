@@ -8,6 +8,39 @@ Vulnix is a Windows desktop application for authorized security assessments. Its
 
 [Python backend](Backend/) · [Reporting code](frontend/app/Services/Reports/)
 
+## Dashboard
+
+![Vulnix dashboard with an empty workspace and no assessment data](vulnix-docs/static/img/screenshot-dashboard.png)
+
+The dashboard is part of the Laravel/Livewire interface. It gives operators a starting point to review activity and findings before opening the reporting workflow.
+
+## Architecture and setup
+
+| Layer | Source | Role |
+| --- | --- | --- |
+| Desktop shell | [Windows packaging](packaging/windows/) | Hosts the application locally through NativePHP/Electron. |
+| Interface and reports | [Laravel frontend](frontend/) · [Report services](frontend/app/Services/Reports/) | Presents the dashboard, findings and report output. |
+| API and catalog | [Python backend](Backend/) | Exposes application data and normalizes catalog descriptions used in reports. |
+
+Start with the [Windows source setup](#início-rápido). From a clean Windows checkout, open `vulnix.bat`, prepare the development toolchain and run the build prerequisite check. The repository documents the subsequent local app and packaging steps. The desktop launch and NSIS packaging still need a clean Windows validation.
+
+## Contribution evidence
+
+The public history attributes [the repository structure sync](https://github.com/Stawyn/Vulnix-App-raposaw/commit/8e6841e2c5bc1e474af5d69d52042e62637b8795) and [the English overview and source navigation](https://github.com/Stawyn/Vulnix-App-raposaw/commit/34e8bc150c6c2b75ebf61ac70187209713b7c4f4) to Stawyn. These commits establish the public repository and documentation contributions. The implementation is presented as project work.
+
+## Offline catalog checks
+
+The backend's catalog regression tests cover the expected descriptions for known service categories and the repair of legacy text encoding. Run these tests when changing how catalog entries appear in assessment reports.
+
+From the repository root, use a clean Python 3.12 environment with the backend dependencies installed, then run:
+
+```sh
+cd Backend
+python -m unittest discover -s tests -p test_catalog_regressions.py -v
+```
+
+These three tests use local catalog resources. They ran successfully in a network-isolated container. The check covers the catalog used by the reporting workflow; it does not validate the Windows package or the full application.
+
 ## Mapa do projeto
 
 | Pasta | Papel |
