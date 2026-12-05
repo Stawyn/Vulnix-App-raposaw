@@ -8,6 +8,19 @@ Vulnix is a Windows desktop application for authorized security assessments. Its
 
 [Python backend](Backend/) · [Reporting code](frontend/app/Services/Reports/)
 
+## Offline catalog checks
+
+The backend's catalog regression tests cover the expected descriptions for known service categories and the repair of legacy text encoding. Run these tests when changing how catalog entries appear in assessment reports.
+
+From the repository root, use a clean Python 3.12 environment with the backend dependencies installed, then run:
+
+```sh
+cd Backend
+python -m unittest discover -s tests -p test_catalog_regressions.py -v
+```
+
+These three tests use local catalog resources. They ran successfully in a network-isolated container. The check covers the catalog used by the reporting workflow; it does not validate the Windows package or the full application.
+
 ## Mapa do projeto
 
 | Pasta | Papel |
